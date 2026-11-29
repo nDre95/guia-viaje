@@ -751,9 +751,9 @@
     return out;
   }
   // dónde va el personaje: la mitad por los días que pasan (los últimos 60) y la mitad por la lista de antes de salir
-  // el muñeco va sobre la última piedra puesta: cada tarea hecha pone una más
+  // el muñeco avanza con las tareas hechas: la línea continua llega hasta él
   function walkAt(D) { var C = D.chk; return Math.max(.04, Math.min(.96, C.all ? C.done / C.all : 0)); }
-  // «Camino al viaje»: paradas fijas e igual de separadas (Hoy, el próximo hito, el viaje), unidas por una curva de piedras
+  // «Camino al viaje»: paradas fijas e igual de separadas (Hoy, el próximo hito, el viaje), unidas por una curva
   function pathHTML(D) {
     if (!pjOn() || !D.next || D.live || D.dd < 1) return '';
     var k = tripMascot(D.next, 'walk'); if (!k) return '';
@@ -767,14 +767,14 @@
     for (var i = 1; i < n; i++) { var h = (X[i] - X[i - 1]) / 2; d += ' C' + (X[i - 1] + h) + ' ' + Y[i - 1] + ' ' + (X[i] - h) + ' ' + Y[i] + ' ' + X[i] + ' ' + Y[i]; }
     var w = 276 / (n - 1) / 320 * 100;
     return '<div class="card hm-path rv-h" data-road style="--d:40ms"><div class="hm-h in"><b>' + tx('Camino al viaje', 'Road to the trip') + '</b><small class="hmp-more"><span data-pathtx></span>' + ic('chev') + '</small></div>' +
-      '<div class="hmp-w"><svg class="hmp-svg" viewBox="0 0 320 44"><path class="hmp-all" d="' + d + '"/></svg><div class="hmp-st"></div>' +
+      '<div class="hmp-w"><svg class="hmp-svg" viewBox="0 0 320 44"><path class="hmp-all" d="' + d + '"/><path class="hmp-on" d="' + d + '"/></svg>' +
       nodes.map(function (z, i) { return '<i class="hmp-node ' + z.k + '" data-x="' + X[i] + '" data-y="' + Y[i] + '"></i>'; }).join('') +
       '<div class="hmp-labs">' + nodes.map(function (z, i) { return '<span class="hmp-lab ' + z.k + '" style="left:' + (X[i] / 320 * 100).toFixed(2) + '%;width:' + w.toFixed(2) + '%"><b>' + esc(z.b) + '</b><small>' + esc(z.s) + '</small></span>'; }).join('') + '</div>' +
       '<button type="button" class="hmp-pj" data-pjw aria-label="' + esc(Pj.phrase(k) || k) + '"></button></div>' +
       (C.all ? '<div class="hmp-foot"><span><b><span data-ckd>' + C.done + '</span>' + tx(' de ', ' of ') + C.all + '</b> ' + tx('listas para salir', 'ready to go') + ' · <span data-ckpc>' + C.pc + '</span> %</span>' +
         (R.late.length ? '<span class="hmp-lt">' + R.late.length + ' ' + tx(R.late.length === 1 ? 'atrasada' : 'atrasadas', 'overdue') + '</span>' : '') + '</div>' : '') + '</div>';
   }
-  // coloca paradas, piedras y muñeco; con «move», el muñeco anda hasta la piedra nueva
+  // coloca paradas, la línea y el muñeco; con «move», el muñeco anda hasta su sitio nuevo
   function placePath(move, tries) {
     var D = HOME, w = $('.hmp-w'); if (!D || !w || !D.walkK) return;
     var sv = $('.hmp-svg', w), pa = $('.hmp-all', sv), L = pa.getTotalLength(), sw = sv.getBoundingClientRect().width, p = walkAt(D);
@@ -787,16 +787,8 @@
     nodes.forEach(function (el) { el.style.left = (+el.getAttribute('data-x') * sc + ox) + 'px'; el.style.top = (+el.getAttribute('data-y') * sc + oy) + 'px'; });
     var labs = $('.hmp-labs', w); if (labs) labs.style.top = (44 * sc + oy + 6) + 'px';
     var tt = $('[data-pathtx]'); if (tt) tt.textContent = tx('Ver todo', 'See all');
-    // las piedras: una cada ~15 px, giradas según la curva; sin pisar las paradas
-    var box = $('.hmp-st', w), np = nodes.map(function (el) { return { x: parseFloat(el.style.left), y: parseFloat(el.style.top) }; }), old = box._n || 0, html = '', k = 0;
-    for (var s = 7; s < L - 4; s += 15) {
-      var q = at(s), q2 = at(s + 1), ang = Math.atan2(q2.y - q.y, q2.x - q.x) * 180 / Math.PI;
-      if (np.some(function (z) { return Math.abs(z.x - q.x) < 11 && Math.abs(z.y - q.y) < 11; })) continue;
-      var on = s <= L * p;
-      html += '<i class="' + (on ? 'on' : '') + (on && move && k >= old ? ' new' : '') + '" style="left:' + q.x.toFixed(1) + 'px;top:' + q.y.toFixed(1) + 'px;transform:translate(-50%,-50%) rotate(' + ang.toFixed(0) + 'deg)"></i>';
-      if (on) k++;
-    }
-    box.innerHTML = html; box._n = k;
+    // la línea: continua hasta donde llevas, punteada el resto
+    var on = $('.hmp-on', sv); if (on) { on.style.strokeDasharray = L.toFixed(1); on.style.strokeDashoffset = (L * (1 - p)).toFixed(1); }
     var b = $('[data-pjw]', w), f = b.firstChild, from = move && b._p != null ? b._p : 0;
     if (!f) { f = Pj.figure(D.walkK); f.className = f.className.replace(/\s(act-\w+|drive)/g, ''); b.appendChild(f); }
     var veh = /pj-veh/.test(f.className), steps = [], n = 14;
