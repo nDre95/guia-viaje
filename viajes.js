@@ -751,48 +751,64 @@
     return out;
   }
   // dónde va el personaje: la mitad por los días que pasan (los últimos 60) y la mitad por la lista de antes de salir
-  function walkAt(D) { var tp = Math.max(0, Math.min(1, 1 - D.dd / 60)); return Math.max(.05, Math.min(.95, .5 * tp + .5 * (D.chk.all ? D.chk.pc / 100 : tp))); }
+  // el muñeco va sobre la última piedra puesta: cada tarea hecha pone una más
+  function walkAt(D) { var C = D.chk; return Math.max(.04, Math.min(.96, C.all ? C.done / C.all : 0)); }
+  // «Camino al viaje»: paradas fijas e igual de separadas (Hoy, el próximo hito, el viaje), unidas por una curva de piedras
   function pathHTML(D) {
     if (!pjOn() || !D.next || D.live || D.dd < 1) return '';
     var k = tripMascot(D.next, 'walk'); if (!k) return '';
     D.walkK = k;
-    var R = roadData(D.next), M = roadMarks(R, D.dd), lt = [], seenL = {};
-    R.late.forEach(function (i) { var s = i.short || ''; if (i.imp && s && !seenL[s]) { seenL[s] = 1; lt.push(s); } });
-    var lateTx = R.late.length ? tx('Ya toca: ', 'Due now: ') + lt.slice(0, 3).join(' · ') + (R.late.length > Math.min(3, lt.length) ? ' ' + tx('y ' + (R.late.length - Math.min(3, lt.length)) + ' más', 'and ' + (R.late.length - Math.min(3, lt.length)) + ' more') : '') : '';
+    var t = D.next, R = roadData(t), M = roadMarks(R, D.dd), C = D.chk, m0 = (t.ref.b.meta || {});
+    var dest = ((m0.dest || {})[isEn() ? 'en' : 'es']) || (m0.dest || {}).es || t.title;
+    var nodes = [{ b: tx('Hoy', 'Today'), s: sd(R.today), k: 'hoy' }].concat(M.slice(0, 2).map(function (m) { return { b: m.lb, s: sd(m.date), k: 'mid' }; }))
+      .concat([{ b: dest, s: sd(t.start) + ' · ' + (D.dd === 1 ? tx('mañana', 'tomorrow') : tx('en ' + D.dd + ' días', 'in ' + D.dd + ' days')), k: 'go' }]);
+    var n = nodes.length, X = nodes.map(function (z, i) { return 22 + i * 276 / (n - 1); }), Y = nodes.map(function (z, i) { return i % 2 ? 14 : 30; });
+    var d = 'M' + X[0] + ' ' + Y[0];
+    for (var i = 1; i < n; i++) { var h = (X[i] - X[i - 1]) / 2; d += ' C' + (X[i - 1] + h) + ' ' + Y[i - 1] + ' ' + (X[i] - h) + ' ' + Y[i] + ' ' + X[i] + ' ' + Y[i]; }
+    var w = 276 / (n - 1) / 320 * 100;
     return '<div class="card hm-path rv-h" data-road style="--d:40ms"><div class="hm-h in"><b>' + tx('Camino al viaje', 'Road to the trip') + '</b><small class="hmp-more"><span data-pathtx></span>' + ic('chev') + '</small></div>' +
-      '<div class="hmp-w"><svg class="hmp-svg" viewBox="0 0 320 16"><path class="hmp-all" d="M8 8 L312 8"/><path class="hmp-on" d="M8 8 L312 8"/></svg>' +
-      '<i class="hmp-dot a" data-pt="0"></i>' + M.map(function (m, j) { return '<i class="hmp-dot b" data-pt="' + m.f.toFixed(3) + '"></i><span class="hmp-l" data-pt="' + m.f.toFixed(3) + '" data-dy="12">' + esc(m.lb) + '<em>' + esc(sd(m.date)) + '</em></span>'; }).join('') +
-      '<i class="hmp-dot c" data-pt="1"></i><span class="hmp-l hmp-hoy" data-pt="0" data-dy="12">' + tx('Hoy', 'Today') + '</span><span class="hmp-l end" data-pt="1" data-dy="12">' + esc(sd(D.next.start)) + '</span>' +
-      '<button type="button" class="hmp-pj" data-pjw aria-label="' + esc(Pj.phrase(k) || k) + '"></button></div>' + readyRow(D) + (lateTx ? '<p class="hmp-late">' + esc(lateTx) + '</p>' : '') + '</div>';
+      '<div class="hmp-w"><svg class="hmp-svg" viewBox="0 0 320 44"><path class="hmp-all" d="' + d + '"/></svg><div class="hmp-st"></div>' +
+      nodes.map(function (z, i) { return '<i class="hmp-node ' + z.k + '" data-x="' + X[i] + '" data-y="' + Y[i] + '"></i>'; }).join('') +
+      '<div class="hmp-labs">' + nodes.map(function (z, i) { return '<span class="hmp-lab ' + z.k + '" style="left:' + (X[i] / 320 * 100).toFixed(2) + '%;width:' + w.toFixed(2) + '%"><b>' + esc(z.b) + '</b><small>' + esc(z.s) + '</small></span>'; }).join('') + '</div>' +
+      '<button type="button" class="hmp-pj" data-pjw aria-label="' + esc(Pj.phrase(k) || k) + '"></button></div>' +
+      (C.all ? '<div class="hmp-foot"><span><b><span data-ckd>' + C.done + '</span>' + tx(' de ', ' of ') + C.all + '</b> ' + tx('listas para salir', 'ready to go') + ' · <span data-ckpc>' + C.pc + '</span> %</span>' +
+        (R.late.length ? '<span class="hmp-lt">' + R.late.length + ' ' + tx(R.late.length === 1 ? 'atrasada' : 'atrasadas', 'overdue') + '</span>' : '') + '</div>' : '') + '</div>';
   }
-  // «Listo para salir» dentro del camino: porcentaje, barra y tareas hechas (se actualizan al marcar, como la losa)
-  function readyRow(D) {
-    var C = D.chk; if (!C.all) return '';
-    return '<div class="hmp-rd"><span class="hmp-pc"><span data-ckpc>' + C.pc + '</span><i>%</i></span><span class="hmp-rdt"><small><b>' + tx('Listo para salir', 'Ready to go') + '</b> · <span data-ckd>' + C.done + '</span>' + tx(' de ', ' of ') + C.all + tx(' tareas', ' tasks') + '</small><span class="hm-prog"><i data-ckbar style="width:' + C.pc + '%"></i></span></span></div>';
-  }
-  // coloca hitos y personaje sobre la curva; con «move», anda desde donde estaba hasta su sitio nuevo
+  // coloca paradas, piedras y muñeco; con «move», el muñeco anda hasta la piedra nueva
   function placePath(move, tries) {
     var D = HOME, w = $('.hmp-w'); if (!D || !w || !D.walkK) return;
-    var sv = $('.hmp-svg', w), pa = $('.hmp-all', sv), on = $('.hmp-on', sv), L = pa.getTotalLength(), sw = sv.getBoundingClientRect().width, p = walkAt(D), C = D.chk;
+    var sv = $('.hmp-svg', w), pa = $('.hmp-all', sv), L = pa.getTotalLength(), sw = sv.getBoundingClientRect().width, p = walkAt(D);
     // hasta que la tarjeta no está dibujada, la curva no mide nada: se vuelve a intentar
     if (!L || !sw) { if ((tries || 0) < 20) setTimeout(function () { placePath(move, (tries || 0) + 1); }, 150); return; }
     var sc = sw / 320, R0 = sv.getBoundingClientRect(), Rw = w.getBoundingClientRect(), ox = R0.left - Rw.left, oy = R0.top - Rw.top;
-    function pt(f) { var q = pa.getPointAtLength(L * f); return { x: q.x * sc + ox, y: q.y * sc + oy }; }
-    $$('[data-pt]', w).forEach(function (el) { var q = pt(+el.getAttribute('data-pt')); el.style.left = q.x + 'px'; el.style.top = (q.y + (+el.getAttribute('data-dy') || 0)) + 'px'; });
-    var t = $('[data-pathtx]'); if (t) t.textContent = tx('Ver todo', 'See all');
-    on.style.strokeDasharray = L.toFixed(1); on.style.strokeDashoffset = (L * (1 - p)).toFixed(1);
+    function at(len) { var q = pa.getPointAtLength(Math.max(0, Math.min(L, len))); return { x: q.x * sc + ox, y: q.y * sc + oy }; }
+    function pt(f) { return at(L * f); }
+    var nodes = $$('.hmp-node', w);
+    nodes.forEach(function (el) { el.style.left = (+el.getAttribute('data-x') * sc + ox) + 'px'; el.style.top = (+el.getAttribute('data-y') * sc + oy) + 'px'; });
+    var labs = $('.hmp-labs', w); if (labs) labs.style.top = (44 * sc + oy + 6) + 'px';
+    var tt = $('[data-pathtx]'); if (tt) tt.textContent = tx('Ver todo', 'See all');
+    // las piedras: una cada ~15 px, giradas según la curva; sin pisar las paradas
+    var box = $('.hmp-st', w), np = nodes.map(function (el) { return { x: parseFloat(el.style.left), y: parseFloat(el.style.top) }; }), old = box._n || 0, html = '', k = 0;
+    for (var s = 7; s < L - 4; s += 15) {
+      var q = at(s), q2 = at(s + 1), ang = Math.atan2(q2.y - q.y, q2.x - q.x) * 180 / Math.PI;
+      if (np.some(function (z) { return Math.abs(z.x - q.x) < 11 && Math.abs(z.y - q.y) < 11; })) continue;
+      var on = s <= L * p;
+      html += '<i class="' + (on ? 'on' : '') + (on && move && k >= old ? ' new' : '') + '" style="left:' + q.x.toFixed(1) + 'px;top:' + q.y.toFixed(1) + 'px;transform:translate(-50%,-50%) rotate(' + ang.toFixed(0) + 'deg)"></i>';
+      if (on) k++;
+    }
+    box.innerHTML = html; box._n = k;
     var b = $('[data-pjw]', w), f = b.firstChild, from = move && b._p != null ? b._p : 0;
     if (!f) { f = Pj.figure(D.walkK); f.className = f.className.replace(/\s(act-\w+|drive)/g, ''); b.appendChild(f); }
     var veh = /pj-veh/.test(f.className), steps = [], n = 14;
-    for (var i = 0; i <= n; i++) { var q = pt(from + (p - from) * i / n); steps.push({ transform: 'translate(' + q.x.toFixed(1) + 'px,' + q.y.toFixed(1) + 'px)' }); }
+    for (var i = 0; i <= n; i++) { var q3 = pt(from + (p - from) * i / n); steps.push({ transform: 'translate(' + q3.x.toFixed(1) + 'px,' + q3.y.toFixed(1) + 'px)' }); }
     b._p = p;
     // se coloca al principio de su tramo antes de que se vea (si no, durante la espera aparecía en la esquina de arriba)
     b.classList.add('on');
     if (Math.abs(p - from) < .005 || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { b.style.transform = steps[n].transform; return; }
     b.style.transform = steps[0].transform;
     f.classList.add(veh ? 'drive' : 'walk');
-    var a = b.animate(steps, { duration: 900 + Math.abs(p - from) * 2600, easing: 'ease-in-out', fill: 'both', delay: move ? 0 : 500 });
-    a.finished.then(function () { b.style.transform = steps[n].transform; f.classList.remove('walk', 'drive'); }).catch(function () {});
+    var an = b.animate(steps, { duration: 900 + Math.abs(p - from) * 2600, easing: 'ease-in-out', fill: 'both', delay: move ? 0 : 500 });
+    an.finished.then(function () { b.style.transform = steps[n].transform; f.classList.remove('walk', 'drive'); }).catch(function () {});
   }
   var pathRz = 0;
   window.addEventListener('resize', function () { clearTimeout(pathRz); pathRz = setTimeout(function () { var b = $('[data-pjw]'); if (b && HOME && HOME.chk) { b._p = walkAt(HOME); placePath(true); } }, 200); });

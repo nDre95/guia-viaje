@@ -1131,9 +1131,9 @@ html[data-theme="dark"] .mw-stamp .pm{color:#cfd6e6}
 /* personajes en Home, perfil, pasaporte, quiz y sobres (nunca dentro de la guía) */
 /* camino al viaje */
 .hm-path{margin:10px 0 0;padding-bottom:10px}
-.hmp-w{position:relative;margin:0 -2px;padding:38px 0 26px}
+.hmp-w{position:relative;margin:0 -2px;padding:44px 0 50px}
 .hmp-svg{display:block;width:100%;height:auto;overflow:visible}
-.hmp-all{fill:none;stroke:var(--orange);stroke-width:2.6;stroke-dasharray:1 7;stroke-linecap:round;opacity:.55}
+.hmp-all{fill:none;stroke:none}
 .hmp-on{fill:none;stroke:var(--orange);stroke-width:3.6;stroke-linecap:round;transition:stroke-dashoffset 1.4s var(--ease)}
 .hmp-dot{position:absolute;z-index:1;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--bone2,#fff);border:2.5px solid var(--orange);box-sizing:border-box}
 .hmp-dot.a{background:var(--orange)}
@@ -1319,3 +1319,27 @@ html[data-theme="dark"] .mw-stamp .pm{color:#cfd6e6}
 .alh-tiers .t-base i{background:linear-gradient(135deg,#d9d4ca,#8b9099)}
 .alh-fan i.t-base{border-color:#f3eee5}
 .alf-strip i.t-base{border-color:#f3eee5}
+
+/* 3.49: «Camino al viaje» con paradas fijas y piedras */
+.hmp-st{position:absolute;inset:0;pointer-events:none}
+.hmp-st i{position:absolute;width:10px;height:6px;border-radius:50%;background:var(--fill2);box-shadow:inset 0 -1px 0 rgba(0,0,0,.18)}
+.hmp-st i.on{background:var(--orange);box-shadow:inset 0 -1.5px 0 rgba(0,0,0,.18)}
+.hmp-st i.new{animation:hmpStone .55s var(--spring) both}
+@keyframes hmpStone{from{transform:translate(-50%,-50%) scale(.2)}}
+.hmp-node{position:absolute;z-index:1;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--card-solid,#fff);border:3px solid var(--orange);box-sizing:border-box}
+html[data-theme="dark"] .hmp-node{background:#2a2c31}
+.hmp-node.hoy{background:var(--orange)}
+.hmp-node.go{width:18px;height:18px;margin:-9px 0 0 -9px}
+.hmp-labs{position:absolute;left:0;right:0;height:0}
+.hmp-lab{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px;min-width:0}
+.hmp-lab b{font:750 12.5px -apple-system,system-ui,sans-serif;color:var(--txt);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hmp-lab small{font:650 11px -apple-system,system-ui,sans-serif;color:var(--txt3);white-space:nowrap}
+.hmp-lab.go b{color:var(--orange-t)}
+.hmp-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px;font:650 13px -apple-system,system-ui,sans-serif;color:var(--txt2)}
+.hmp-foot b{color:var(--txt);font-weight:750}
+.hmp-lt{display:inline-flex;align-items:center;gap:5px;color:var(--orange-t);font-weight:750;white-space:nowrap}
+.hmp-lt:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--orange)}
+html[data-theme="dark"] .hmp-node.hoy,.hmp-node.hoy{background:var(--orange)}
+.hmp-lab.hoy{transform:translateX(-12px);align-items:flex-start;text-align:left}
+.hmp-lab.go{transform:translateX(calc(-100% + 12px));align-items:flex-end;text-align:right}
+.hmp-st i{width:11px;height:7px}
