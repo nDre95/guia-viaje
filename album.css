@@ -1168,9 +1168,10 @@ html[data-theme="dark"] .mw-stamp .pm{color:#cfd6e6}
 .hmw-sc{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:6px -16px 0;padding:2px 16px 6px;scroll-padding:0 16px;scrollbar-width:thin;scrollbar-color:var(--fill2) transparent;-webkit-overflow-scrolling:touch}
 .hmw-sc::-webkit-scrollbar{height:4px}
 .hmw-sc::-webkit-scrollbar-thumb{background:var(--fill2);border-radius:2px}
-.hmw-pages{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin:6px 0 0;padding:2px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.hmw-pages{margin:6px 0 0;padding:2px 0;overflow:hidden;touch-action:pan-y}
+.hmw-track{display:flex;gap:16px;transition:transform .45s cubic-bezier(.2,1.2,.4,1);will-change:transform}
 .hmw-pages::-webkit-scrollbar{display:none}
-.hmw-pg{flex:0 0 100%;min-width:0;scroll-snap-align:start}
+.hmw-pg{flex:0 0 100%;min-width:0}
 .hmw-d.here{border-color:rgba(226,120,47,.85)}
 .hmw-row{display:grid;gap:8px}
 .hmw-dots{display:flex;justify-content:center;gap:6px;margin-top:8px}

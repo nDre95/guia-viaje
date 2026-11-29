@@ -431,37 +431,69 @@
     });
     return out;
   }
+  // como mucho 4 días: desde hoy si el viaje ya ha empezado, si no desde el primero
+  function wxWin(t, L) { var s = Math.max(0, Math.min(-daysTo(t.start), L.length - 4)); return L.slice(s, s + 4); }
   function wxTitle(n) { return n ? tx('Tiempo en ', 'Weather in ') + n : tx('Tiempo', 'Weather'); }
   function wxWide(D) {
-    var t = D.next, L = wxDaysOf(t), CS = wxCities(L), cols = Math.min(4, L.length);
+    var t = D.next, L = wxDaysOf(t), CS = wxCities(L), V = wxWin(t, L), cols = Math.min(4, V.length);
     return '<div class="card hm-wxw rv-h" data-open="' + esc(t.id) + '" data-grp="wx" role="button" tabindex="0" style="--d:80ms"><div class="hm-h in"><b>' + ic('cloud') + '<span data-wxcity>' + esc(wxTitle((CS[0] || {}).n)) + '</span></b><small class="hm-wxtip" data-wxtip></small></div>' +
-      '<div class="hmw-pages">' + CS.map(function (c, ci) {
-        return '<div class="hmw-pg" data-wxpg="' + ci + '" data-n="' + esc(wxTitle(c.n)) + '"><div class="hmw-row" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">' + L.map(function (x) {
+      '<div class="hmw-pages"><div class="hmw-track">' + CS.map(function (c, ci) {
+        return '<div class="hmw-pg" data-wxpg="' + ci + '" data-n="' + esc(wxTitle(c.n)) + '"><div class="hmw-row" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">' + V.map(function (x) {
           var wd = new Date(x.date + 'T12:00:00Z').toLocaleDateString(isEn() ? 'en-GB' : 'es', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
           return '<div class="hmw-d' + (c.here[x.i] ? ' here' : '') + '" data-wxc="' + ci + '-' + x.i + '"><small>' + esc(wd) + ' ' + esc(sd(x.date)) + '</small><svg class="ic hm-wxi" data-wxdi><use href="#i-cloudsun"></use></svg><b data-wxdh>' + (c.hi != null ? c.hi + '°' : '–') + '</b><span data-wxdl>' + (c.lo != null ? c.lo + '°' : '') + '</span><i data-wxdp>' + (c.hi != null ? tx('típico', 'typical') : '') + '</i></div>';
         }).join('') + '</div></div>';
-      }).join('') + '</div>' +
+      }).join('') + '</div></div>' +
       (CS.length > 1 ? '<div class="hmw-dots">' + CS.map(function (c, ci) { return '<i class="' + (ci ? '' : 'on') + '"></i>'; }).join('') + '</div>' : '') +
       '<span class="hm-wxpj" data-wxpj></span></div>';
   }
+  // pase de página propio (el encaje del scroll no es fiable en el iPhone): sigue al dedo y al soltar va a la página
+  // siguiente o a la anterior, nunca a medias; en vertical, la pantalla hace scroll normal
+  function wxPager(box) {
+    var tr = $('.hmw-track', box), pgs = $$('.hmw-pg', box), n = pgs.length, idx = 0, st = null, moved = false;
+    if (!tr || n < 2) return;
+    function W() { return box.clientWidth + 16; }
+    function go(i, anim) {
+      idx = Math.max(0, Math.min(n - 1, i));
+      tr.style.transition = anim === false ? 'none' : '';
+      tr.style.transform = 'translateX(' + (-idx * W()) + 'px)';
+      var tt = $('[data-wxcity]'), nm = pgs[idx].getAttribute('data-n'); if (tt && tt.textContent !== nm) tt.textContent = nm;
+      $$('.hmw-dots i').forEach(function (x, k) { x.classList.toggle('on', k === idx); });
+    }
+    box.addEventListener('pointerdown', function (e) { st = { x: e.clientX, y: e.clientY, id: e.pointerId, h: null }; moved = false; });
+    box.addEventListener('pointermove', function (e) {
+      if (!st || e.pointerId !== st.id) return;
+      var dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if (st.h === null && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) st.h = Math.abs(dx) > Math.abs(dy);
+      if (!st.h) return;
+      moved = true;
+      // en los extremos se resiste un poco
+      var edge = (idx === 0 && dx > 0) || (idx === n - 1 && dx < 0) ? .35 : 1;
+      tr.style.transition = 'none'; tr.style.transform = 'translateX(' + (-idx * W() + dx * edge) + 'px)';
+    });
+    function end(e) {
+      if (!st || (e && e.pointerId !== st.id)) return;
+      var dx = (e ? e.clientX : st.x) - st.x, h = st.h; st = null;
+      if (!h) return;
+      go(Math.abs(dx) > Math.min(60, W() * .18) ? idx + (dx < 0 ? 1 : -1) : idx);
+    }
+    box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+    // tras arrastrar no se abre la guía
+    box.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+    window.addEventListener('resize', function () { go(idx, false); });
+  }
   function wxDays(t) {
     var box = $('.hmw-pages'); if (!box) return;
-    var L = wxDaysOf(t), CS = wxCities(L), d = daysTo(t.start);
-    // al deslizar cambia el nombre de la ciudad y el punto
-    box.addEventListener('scroll', function () {
-      var i = Math.round(box.scrollLeft / Math.max(1, box.clientWidth + 16)), pg = $$('.hmw-pg', box)[i]; if (!pg) return;
-      var tt = $('[data-wxcity]'); if (tt && tt.textContent !== pg.getAttribute('data-n')) tt.textContent = pg.getAttribute('data-n');
-      $$('.hmw-dots i').forEach(function (x, k) { x.classList.toggle('on', k === i); });
-    }, { passive: true });
-    if (d > 14 || d + L.length < 0) return;
-    var a = L[0].date, z = L[L.length - 1].date;
+    var L = wxDaysOf(t), CS = wxCities(L), V = wxWin(t, L), d = daysTo(t.start);
+    wxPager(box);
+    if (d > 14 || d + L.length <= 0) return;
+    var a = V[0].date, z = V[V.length - 1].date;
     // una consulta por ciudad, con todas las fechas del viaje
     CS.forEach(function (c, ci) {
       if (c.lat == null) return;
       fetch('https://api.open-meteo.com/v1/forecast?latitude=' + c.lat + '&longitude=' + c.lon + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&start_date=' + a + '&end_date=' + z)
         .then(function (r) { return r.json(); }).then(function (j) {
           var dl = j && j.daily; if (!dl || !dl.time) return;
-          L.forEach(function (x) {
+          V.forEach(function (x) {
             var q = dl.time.indexOf(x.date), el = $('[data-wxc="' + ci + '-' + x.i + '"]', box); if (q < 0 || !el || dl.temperature_2m_max[q] == null) return;
             var kk = wxIcon(dl.weather_code[q]), pp = dl.precipitation_probability_max[q];
             $('[data-wxdi]', el).innerHTML = '<use href="#i-' + kk + '"></use>'; $('[data-wxdi]', el).setAttribute('class', 'ic hm-wxi k-' + kk);
