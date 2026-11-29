@@ -419,28 +419,49 @@
     }
     return out;
   }
+  // una página por ciudad del viaje (por orden), con su nombre arriba; en cada una, los días del viaje y marcados los que estáis allí
+  function wxCities(L) {
+    var out = [], by = {};
+    L.forEach(function (x) {
+      if (!x.n && x.lat == null) return;
+      var k = x.n || (+x.lat).toFixed(2) + ',' + (+x.lon).toFixed(2);
+      if (!by[k]) { by[k] = { n: x.n, lat: x.lat, lon: x.lon, hi: x.hi, lo: x.lo, here: {} }; out.push(by[k]); }
+      by[k].here[x.i] = 1;
+    });
+    return out;
+  }
+  function wxTitle(n) { return n ? tx('Tiempo en ', 'Weather in ') + n : tx('Tiempo', 'Weather'); }
   function wxWide(D) {
-    var t = D.next, L = wxDaysOf(t);
-    return '<div class="card hm-wxw rv-h" data-open="' + esc(t.id) + '" data-grp="wx" role="button" tabindex="0" style="--d:80ms"><div class="hm-h in"><b>' + ic('cloud') + tx('Tiempo', 'Weather') + '</b><small class="hm-wxtip" data-wxtip></small></div>' +
-      '<div class="hmw-sc">' + L.map(function (x) {
-        var wd = new Date(x.date + 'T12:00:00Z').toLocaleDateString(isEn() ? 'en-GB' : 'es', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
-        return '<div class="hmw-d" data-wxday="' + x.i + '"><small>' + esc(wd) + ' ' + esc(sd(x.date)) + '</small><svg class="ic hm-wxi" data-wxdi><use href="#i-cloudsun"></use></svg><b data-wxdh>' + (x.hi != null ? x.hi + '°' : '–') + '</b><span data-wxdl>' + (x.lo != null ? x.lo + '°' : '') + '</span><em>' + esc(x.n) + '</em><i data-wxdp>' + (x.hi != null ? tx('típico', 'typical') : '') + '</i></div>';
-      }).join('') + '</div><span class="hm-wxpj" data-wxpj></span></div>';
+    var t = D.next, L = wxDaysOf(t), CS = wxCities(L), cols = Math.min(4, L.length);
+    return '<div class="card hm-wxw rv-h" data-open="' + esc(t.id) + '" data-grp="wx" role="button" tabindex="0" style="--d:80ms"><div class="hm-h in"><b>' + ic('cloud') + '<span data-wxcity>' + esc(wxTitle((CS[0] || {}).n)) + '</span></b><small class="hm-wxtip" data-wxtip></small></div>' +
+      '<div class="hmw-pages">' + CS.map(function (c, ci) {
+        return '<div class="hmw-pg" data-wxpg="' + ci + '" data-n="' + esc(wxTitle(c.n)) + '"><div class="hmw-row" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">' + L.map(function (x) {
+          var wd = new Date(x.date + 'T12:00:00Z').toLocaleDateString(isEn() ? 'en-GB' : 'es', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
+          return '<div class="hmw-d' + (c.here[x.i] ? ' here' : ' away') + '" data-wxc="' + ci + '-' + x.i + '"><small>' + esc(wd) + ' ' + esc(sd(x.date)) + '</small><svg class="ic hm-wxi" data-wxdi><use href="#i-cloudsun"></use></svg><b data-wxdh>' + (c.hi != null ? c.hi + '°' : '–') + '</b><span data-wxdl>' + (c.lo != null ? c.lo + '°' : '') + '</span><i data-wxdp>' + (c.hi != null ? tx('típico', 'typical') : '') + '</i></div>';
+        }).join('') + '</div></div>';
+      }).join('') + '</div>' +
+      (CS.length > 1 ? '<div class="hmw-dots">' + CS.map(function (c, ci) { return '<i class="' + (ci ? '' : 'on') + '"></i>'; }).join('') + '</div>' : '') +
+      '<span class="hm-wxpj" data-wxpj></span></div>';
   }
   function wxDays(t) {
-    var box = $('.hmw-sc'); if (!box) return;
-    var L = wxDaysOf(t), d = daysTo(t.start);
+    var box = $('.hmw-pages'); if (!box) return;
+    var L = wxDaysOf(t), CS = wxCities(L), d = daysTo(t.start);
+    // al deslizar cambia el nombre de la ciudad y el punto
+    box.addEventListener('scroll', function () {
+      var i = Math.round(box.scrollLeft / Math.max(1, box.clientWidth)), pg = $$('.hmw-pg', box)[i]; if (!pg) return;
+      var tt = $('[data-wxcity]'); if (tt && tt.textContent !== pg.getAttribute('data-n')) tt.textContent = pg.getAttribute('data-n');
+      $$('.hmw-dots i').forEach(function (x, k) { x.classList.toggle('on', k === i); });
+    }, { passive: true });
     if (d > 14 || d + L.length < 0) return;
-    // una consulta por sitio distinto, con todas sus fechas
-    var by = {};
-    L.forEach(function (x) { if (x.lat == null) return; var k = (+x.lat).toFixed(2) + ',' + (+x.lon).toFixed(2); (by[k] = by[k] || []).push(x); });
-    Object.keys(by).forEach(function (k) {
-      var g = by[k], a = g[0].date, z = g[g.length - 1].date;
-      fetch('https://api.open-meteo.com/v1/forecast?latitude=' + g[0].lat + '&longitude=' + g[0].lon + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&start_date=' + a + '&end_date=' + z)
+    var a = L[0].date, z = L[L.length - 1].date;
+    // una consulta por ciudad, con todas las fechas del viaje
+    CS.forEach(function (c, ci) {
+      if (c.lat == null) return;
+      fetch('https://api.open-meteo.com/v1/forecast?latitude=' + c.lat + '&longitude=' + c.lon + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&start_date=' + a + '&end_date=' + z)
         .then(function (r) { return r.json(); }).then(function (j) {
           var dl = j && j.daily; if (!dl || !dl.time) return;
-          g.forEach(function (x) {
-            var q = dl.time.indexOf(x.date), el = $('[data-wxday="' + x.i + '"]', box); if (q < 0 || !el || dl.temperature_2m_max[q] == null) return;
+          L.forEach(function (x) {
+            var q = dl.time.indexOf(x.date), el = $('[data-wxc="' + ci + '-' + x.i + '"]', box); if (q < 0 || !el || dl.temperature_2m_max[q] == null) return;
             var kk = wxIcon(dl.weather_code[q]), pp = dl.precipitation_probability_max[q];
             $('[data-wxdi]', el).innerHTML = '<use href="#i-' + kk + '"></use>'; $('[data-wxdi]', el).setAttribute('class', 'ic hm-wxi k-' + kk);
             $('[data-wxdh]', el).textContent = Math.round(dl.temperature_2m_max[q]) + '°';
