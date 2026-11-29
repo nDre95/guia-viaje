@@ -355,6 +355,7 @@
     $$('[data-ckd]').forEach(function (el) { el.textContent = C.done; });
     $$('[data-ckpc]').forEach(function (el) { el.textContent = C.pc; });
     $$('[data-ckbar]').forEach(function (el) { el.style.width = C.pc + '%'; });
+    $$('[data-ckring]').forEach(function (el) { el.style.setProperty('--rp', (C.pc / 100).toFixed(3)); });
     placePath(true);
     // la tachada se pliega y entra la siguiente pendiente, sin volver a pintar la página
     setTimeout(function () {
@@ -771,7 +772,7 @@
       nodes.map(function (z, i) { return '<i class="hmp-node ' + z.k + '" data-x="' + X[i] + '" data-y="' + Y[i] + '"></i>'; }).join('') +
       '<div class="hmp-labs">' + nodes.map(function (z, i) { return '<span class="hmp-lab ' + z.k + '" style="left:' + (X[i] / 320 * 100).toFixed(2) + '%;width:' + w.toFixed(2) + '%"><b>' + esc(z.b) + '</b><small>' + esc(z.s) + '</small></span>'; }).join('') + '</div>' +
       '<button type="button" class="hmp-pj" data-pjw aria-label="' + esc(Pj.phrase(k) || k) + '"></button></div>' +
-      (C.all ? '<div class="hmp-foot"><span><b><span data-ckd>' + C.done + '</span>' + tx(' de ', ' of ') + C.all + '</b> ' + tx('listas para salir', 'ready to go') + ' · <span data-ckpc>' + C.pc + '</span> %</span>' +
+      (C.all ? '<div class="hmp-foot"><span class="hmp-fl"><span class="hmp-ring" data-ckring style="--rp:' + (C.pc / 100).toFixed(3) + '"><b><span data-ckpc>' + C.pc + '</span><i>%</i></b></span><span><b><span data-ckd>' + C.done + '</span>' + tx(' de ', ' of ') + C.all + '</b> ' + tx('listas para salir', 'ready to go') + '</span></span>' +
         (R.late.length ? '<span class="hmp-lt">' + R.late.length + ' ' + tx(R.late.length === 1 ? 'atrasada' : 'atrasadas', 'overdue') + '</span>' : '') + '</div>' : '') + '</div>';
   }
   // coloca paradas, la línea y el muñeco; con «move», el muñeco anda hasta su sitio nuevo

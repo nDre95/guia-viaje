@@ -1131,7 +1131,7 @@ html[data-theme="dark"] .mw-stamp .pm{color:#cfd6e6}
 /* personajes en Home, perfil, pasaporte, quiz y sobres (nunca dentro de la guía) */
 /* camino al viaje */
 .hm-path{margin:10px 0 0;padding-bottom:10px}
-.hmp-w{position:relative;margin:0 -2px;padding:44px 0 50px}
+.hmp-w{position:relative;margin:0 -2px;padding:44px 0 42px}
 .hmp-svg{display:block;width:100%;height:auto;overflow:visible}
 .hmp-all{fill:none;stroke:var(--orange);stroke-width:2.6;stroke-dasharray:1 7;stroke-linecap:round;opacity:.55}
 .hmp-on{fill:none;stroke:var(--orange);stroke-width:3.6;stroke-linecap:round;transition:stroke-dashoffset 1.4s var(--ease)}
@@ -1343,3 +1343,11 @@ html[data-theme="dark"] .hmp-node.hoy,.hmp-node.hoy{background:var(--orange)}
 .hmp-lab.hoy{transform:translateX(-12px);align-items:flex-start;text-align:left}
 .hmp-lab.go{transform:translateX(calc(-100% + 12px));align-items:flex-end;text-align:right}
 .hmp-st i{width:11px;height:7px}
+
+/* 3.51: donut con el porcentaje de «listo para salir» */
+@property --rp{syntax:'<number>';inherits:true;initial-value:0}
+.hmp-fl{display:flex;align-items:center;gap:10px;min-width:0}
+.hmp-ring{--rp:0;position:relative;flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;transition:--rp .8s var(--ease,ease)}
+.hmp-ring:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--orange) calc(var(--rp) * 360deg),var(--fill2) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#000 calc(100% - 4px))}
+.hmp-ring b{position:relative;font:800 10.5px -apple-system,system-ui,sans-serif;color:var(--txt);letter-spacing:-.02em}
+.hmp-ring b i{font-style:normal;font-size:8px;color:var(--txt3);margin-left:.5px}
