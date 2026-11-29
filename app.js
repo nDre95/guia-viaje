@@ -1070,7 +1070,7 @@ var View = (function () {
       var f = fl[k] || {};
       return '<div class="flr"><div class="fl-h"><span class="sq-ico">' + ic('plane') + '</span><div><b>' + lbl + '</b><small>' + tz + '</small></div></div>' +
         '<div class="fl-in js-only"><input type="date" data-fl="' + k + '.date" value="' + esc(f.date || '') + '"><input type="time" data-fl="' + k + '.time" value="' + esc(f.time || '') + '" aria-label="' + L('flDepL') + '"></div>' +
-        (k === 'out' ? '<div class="fl-in fl-arr js-only"><label><small>' + L('flArrL') + ' · ' + L('flArrTz') + '</small><input type="time" data-fl="out.arr" value="' + esc(f.arr || '') + '"></label></div>' : '') +
+        (k === 'out' && !(window.TRIP_META || {}).noFlightPlan ? '<div class="fl-in fl-arr js-only"><label><small>' + L('flArrL') + ' · ' + L('flArrTz') + '</small><input type="time" data-fl="out.arr" value="' + esc(f.arr || '') + '"></label></div>' : '') +
         '<div class="nojs-only small muted">' + esc((f.date || '—') + ' ' + (f.time || '')) + '</div>' +
         '<div class="sv-row js-only"><button type="button" class="btn sq sv-btn" data-flsave="' + k + '">' + ic('check') + L('save') + '</button>' +
           '<span class="sv-st">' + (f.date && f.time ? '✓ ' + (f.savedAt ? L('savedAt', esc(f.savedAt)) : L('savedTxt')) : '') + '</span></div>' +
@@ -2742,6 +2742,7 @@ var View = (function () {
   // hora del vuelo para cada día: llegada (ida) y salida (vuelta), en minutos de la hora local del destino.
   // Sin hora de llegada, se estima con la salida (hora de casa) y la distancia; los viajes creados guardan ya la llegada
   C.setAir(function (day, ms) {
+    if (META.noFlightPlan) return null;   // viajes con el plan hecho a mano (Escocia): los vuelos no lo tocan
     var iso = new Date(ms).toISOString().slice(0, 10), fl = state.flights || {}, o = fl.out || {}, b = fl.back || {}, r = {};
     function hmv(t) { var p = String(t || '').split(':'); return p.length > 1 ? +p[0] * 60 + +p[1] : null; }
     if (o.date === iso) {
