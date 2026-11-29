@@ -65,7 +65,7 @@ var I18N = (function () {
       resetDay: 'Restablecer el día', nSwapped: 'Actividad cambiada', nAdded: 'Plan añadido', nRemoved: 'Plan quitado', nMoved: 'Orden cambiado', nDayReset: 'Día restablecido',
       dragHint: 'Mantén pulsada una actividad para moverla', noExtras: 'No hay ideas que quepan en este hueco.', extra: 'Extra', phoneTime: 'tu móvil {0}',
       snowAlert: 'Previsión de nieve', snowAlertBody: 'Nieve prevista: {0}. Revisa {roads} antes de salir.', rSnowFc: 'Nieve prevista',
-      flTitle: 'Vuelos', flOut: 'Ida', flBack: 'Vuelta', flOutTz: 'hora de {home}', flBackTz: 'hora de {dest}', flHours: 'El check-in abre', flBefore: '{0} antes',
+      flTitle: 'Vuelos', flOut: 'Ida', flBack: 'Vuelta', flDepL: 'Salida', flArrL: 'Llegada', flArrTz: 'hora de {dest}, opcional', flArrTi: 'Llegada del vuelo y traslado', flArrTip: 'Salida del aeropuerto con las maletas y traslado a la ciudad. Pon la hora exacta de llegada en Vuelos.', flArrEst: 'Llegada estimada hacia las {0}: pon la hora exacta de llegada en Vuelos.', flDepTi: 'Hacia el aeropuerto · vuelo a las {0}', flDepTip: 'Traslado para estar en el aeropuerto unas 2 h antes del vuelo.', flOutTz: 'hora de {home}', flBackTz: 'hora de {dest}', flHours: 'El check-in abre', flBefore: '{0} antes',
       flOpens: 'Check-in: abre el {0} a las {1}', flOpenIn: 'en {0}', flOpenNow: 'Check-in abierto ahora', flDone: 'Vuelo pasado', flMissing: 'Añade fecha y hora del vuelo',
       flCal: 'Añadir a Calendario', flCalNote: 'Crea los recordatorios en el calendario del iPhone: avisan aunque la guía esté cerrada.',
       flNotify: 'Check-in abierto: {0}', flNotifyBody: 'Vuelo del {0} a las {1}. Hazlo ahora en la app o web de tu aerolínea.', flSoon: 'Check-in en {0}: {1}',
@@ -199,7 +199,7 @@ var I18N = (function () {
       resetDay: 'Reset this day', nSwapped: 'Activity swapped', nAdded: 'Plan added', nRemoved: 'Plan removed', nMoved: 'Order changed', nDayReset: 'Day reset',
       dragHint: 'Press and hold an activity to move it', noExtras: 'No ideas fit this gap.', extra: 'Extra', phoneTime: 'your phone {0}',
       snowAlert: 'Snow forecast', snowAlertBody: 'Snow forecast: {0}. Check {roads} before setting off.', rSnowFc: 'Snow forecast',
-      flTitle: 'Flights', flOut: 'Outbound', flBack: 'Return', flOutTz: '{home} time', flBackTz: '{dest} time', flHours: 'Check-in opens', flBefore: '{0} before',
+      flTitle: 'Flights', flOut: 'Outbound', flBack: 'Return', flDepL: 'Departs', flArrL: 'Arrives', flArrTz: '{dest} time, optional', flArrTi: 'Flight arrival and transfer', flArrTip: 'Out of the airport with your bags and transfer into town. Add the exact arrival time in Flights.', flArrEst: 'Estimated arrival around {0}: add the exact arrival time in Flights.', flDepTi: 'To the airport · flight at {0}', flDepTip: 'Transfer so you are at the airport about 2 h before the flight.', flOutTz: '{home} time', flBackTz: '{dest} time', flHours: 'Check-in opens', flBefore: '{0} before',
       flOpens: 'Check-in opens on {0} at {1}', flOpenIn: 'in {0}', flOpenNow: 'Check-in is open now', flDone: 'Flight is past', flMissing: 'Add the flight date and time',
       flCal: 'Add to Calendar', flCalNote: 'Creates the reminders in the iPhone calendar: they alert you even when the guide is closed.',
       flNotify: 'Check-in open: {0}', flNotifyBody: 'Flight on {0} at {1}. Do it now in your airline’s app or website.', flSoon: 'Check-in in {0}: {1}',
@@ -401,7 +401,34 @@ var Core = (function () {
   function round5(m) { return Math.round(m / 5) * 5; }
 
   /* Plan de un día: horarios + avisos según la luz */
-  function plan(day, ms, skipped, custom) {
+  // vuelos (Preparar → Vuelos): llegada del primer día y salida del último, en minutos de la hora local del destino
+  var AIR = null;
+  function setAir(f) { AIR = f; }
+  function plan(day, ms, skipped, custom, opt) {
+    opt = opt || {};
+    var air = AIR && !opt.noAir ? AIR(day, ms) : null;
+    // con vuelo: primero el día sin él; lo que caía antes de llegar (salvo imprescindibles y comidas a tiempo)
+    // o acababa después de salir hacia el aeropuerto se quita solo; se puede volver a poner a mano
+    if (air && !opt.cut) {
+      var base = plan(day, ms, skipped, custom, { noAir: 1 }), cut = {}, leave = air.dep != null ? air.dep - 165 : null;
+      // la llegada cuenta hasta acabar el traslado
+      var arrEnd = air.arr != null ? air.arr + ((day.mode || (window.TRIP_META || {}).mode) === 'car' ? 75 : 90) : null;
+      base.ev.forEach(function (e) {
+        var it = e.it; if (e.skip || it.hidden || it.t === 'drive') return;
+        if (arrEnd != null && it.t !== 'hotel' && e.start < arrEnd && (!it.must || it.sun)) cut[it.id] = 1;
+        if (leave != null && e.end > leave - 30) cut[it.id] = 1;   // con margen para el paseo hasta la salida
+      });
+      var p1 = plan(day, ms, skipped, custom, { cut: cut });
+      // al correrse, lo que ya estaría cerrado o pasaría del final normal del día también se quita
+      var mon = new Date(ms).getUTCMonth() + 1, more = false;
+      p1.ev.forEach(function (e) {
+        var it = e.it; if (e.skip || it.hidden || it.t === 'drive' || it.t === 'hotel') return;
+        var shut = it.cl ? hm(mon >= 4 && mon <= 9 ? it.cl[0] : it.cl[1]) : null;
+        if ((shut != null && e.start >= shut - 15) || (!it.must && arrEnd != null && p1.last > base.last + 30 && e.start >= base.last)) { cut[it.id] = 1; more = true; }
+      });
+      if (more) p1 = plan(day, ms, skipped, custom, { cut: cut });
+      return p1;
+    }
     var month = new Date(ms).getUTCMonth() + 1;
     var sunRef = sunTimes(ms, day.ref.lat, day.ref.lon);
     var profile = sunRef.set < 17 * 60 ? 'short' : (sunRef.set >= 20 * 60 ? 'long' : 'mid');
@@ -433,6 +460,12 @@ var Core = (function () {
       if (it.t === 'drive') x.skip = it['with'] ? isSkip(it['with']) : isSkip(it.id);
       else x.skip = it.extra ? false : isSkip(it.id);
       x.auto = !!(it.opt && x.skip && skipped[it.id] !== 1);
+      if (air && it.t !== 'drive' && skipped[it.id] !== 0 && it !== arrIt && it !== depIt && arrIt !== x && depIt !== x) {
+        var atM = it.at ? hm(it.at) : null, bfast = it.t === 'food' && /desayuno|breakfast/i.test(it.ti || '');
+        var gone = (air.arr != null && ((atM != null && atM < air.arr && isAnchor(it)) || (bfast && air.arr > 600))) ||
+          (air.dep != null && atM != null && atM >= air.dep - 165);
+        if ((gone || (opt.cut && opt.cut[it.id])) && !x.skip) { x.skip = true; x.auto = true; }
+      }
       // alojamiento (Preparar → Alojamiento): check-in de esa noche y desayuno/check-out del día siguiente van al hotel;
       // la hora de llegada que pongas es una hora fija (ancla)
       if (freeAt[it.id]) delete x.at;
@@ -459,6 +492,26 @@ var Core = (function () {
     }
     // secuencia original (con los extras insertados delante de su actividad)
     var src = day.items.slice();
+    // el vuelo manda: el día empieza con la llegada y termina a tiempo para ir al aeropuerto
+    var arrIt = null, depIt = null;
+    if (air && air.arr != null) {
+      arrIt = src.filter(function (it) { return it.t === 'train' && it.at && !it.jump && /^(llegada|arrival)/i.test(it.ti || ''); })[0];
+      if (arrIt) { var a0 = {}; for (var ka0 in arrIt) a0[ka0] = arrIt[ka0]; a0.at = fmt(air.arr); src[src.indexOf(arrIt)] = a0; byId[a0.id] = a0; arrIt = a0; }
+      else {
+        arrIt = { id: 'fl-arr', t: 'train', ti: L('flArrTi'), pl: day.ref.name, at: fmt(air.arr), d: (day.mode || (window.TRIP_META || {}).mode) === 'car' ? 75 : 90, lat: day.ref.lat, lon: day.ref.lon, ph: null,
+          tips: [air.est ? L('flArrEst', fmt(air.arr)) : L('flArrTip')] };
+        src.unshift(arrIt); byId[arrIt.id] = arrIt;
+      }
+    }
+    if (air && air.dep != null) {
+      var leave = Math.max(0, air.dep - 165);
+      depIt = src.filter(function (it) { return it.t === 'train' && it.at && !it.jump && /aeropuerto|airport/i.test(it.ti || ''); })[0];
+      if (depIt) { var d0 = {}; for (var kd0 in depIt) d0[kd0] = depIt[kd0]; d0.at = fmt(air.dep - 120); src[src.indexOf(depIt)] = d0; byId[d0.id] = d0; depIt = d0; }
+      else {
+        depIt = { id: 'fl-dep', t: 'train', ti: L('flDepTi', fmt(air.dep)), pl: day.ref.name, at: fmt(leave), d: 45, lat: day.ref.lat, lon: day.ref.lon, ph: null, tips: [L('flDepTip')] };
+        src.push(depIt); byId[depIt.id] = depIt;
+      }
+    }
     extras.forEach(function (x) {
       var def = findDef(day, x); if (!def) return;      // si no se encuentra, la original no se oculta
       var o = {}; for (var k in def) o[k] = def[k]; o.id = x.uid; o.extra = def.id; byId[o.id] = o;
@@ -483,7 +536,7 @@ var Core = (function () {
     // de dónde sales por la mañana: el alojamiento de la noche anterior (el día 1, el de esa misma ciudad)
     var TD = window.TRIP.days || [], dIx = -1; TD.forEach(function (d, k) { if (d.id === day.id) dIx = k; });
     var hPrev = dIx > 0 ? stays[TD[dIx - 1].id] : dIx === 0 ? stays[day.id] : null;
-    var startPt = hPrev && hPrev.lat != null ? { id: 'stay-start', lat: hPrev.lat, lon: hPrev.lon, pl: hPrev.name || '', ti: hPrev.name || '' } : null;
+    var startPt = !(air && air.arr != null) && hPrev && hPrev.lat != null ? { id: 'stay-start', lat: hPrev.lat, lon: hPrev.lon, pl: hPrev.name || '', ti: hPrev.name || '' } : null;
     var actsOrig = [], drivesAfter = {}, lastA = '__start';
     src.forEach(function (x) { if (x.sun && x.t !== 'drive') return; if (x.t === 'drive') (drivesAfter[lastA] = drivesAfter[lastA] || []).push(x); else { actsOrig.push(x); lastA = x.id; } });
     var posOrig = {}; actsOrig.forEach(function (x, k) { posOrig[x.id] = k; });
@@ -844,7 +897,7 @@ var Core = (function () {
   }
 
   return {
-    pool: pool, km: km, travel: travel, sunTimes: sunTimes, tzOff: tzOff, ukMin: ukMin, ukISO: ukISO, parseISO: parseISO, addDays: addDays,
+    pool: pool, setAir: setAir, km: km, travel: travel, sunTimes: sunTimes, tzOff: tzOff, ukMin: ukMin, ukISO: ukISO, parseISO: parseISO, addDays: addDays,
     hm: hm, fmt: fmt, dur: dur, kmTxt: kmTxt, dateLabel: dateLabel, plan: plan
   };
 })();
@@ -1016,7 +1069,8 @@ var View = (function () {
     function row(k, lbl, tz) {
       var f = fl[k] || {};
       return '<div class="flr"><div class="fl-h"><span class="sq-ico">' + ic('plane') + '</span><div><b>' + lbl + '</b><small>' + tz + '</small></div></div>' +
-        '<div class="fl-in js-only"><input type="date" data-fl="' + k + '.date" value="' + esc(f.date || '') + '"><input type="time" data-fl="' + k + '.time" value="' + esc(f.time || '') + '"></div>' +
+        '<div class="fl-in js-only"><input type="date" data-fl="' + k + '.date" value="' + esc(f.date || '') + '"><input type="time" data-fl="' + k + '.time" value="' + esc(f.time || '') + '" aria-label="' + L('flDepL') + '"></div>' +
+        (k === 'out' ? '<div class="fl-in fl-arr js-only"><label><small>' + L('flArrL') + ' · ' + L('flArrTz') + '</small><input type="time" data-fl="out.arr" value="' + esc(f.arr || '') + '"></label></div>' : '') +
         '<div class="nojs-only small muted">' + esc((f.date || '—') + ' ' + (f.time || '')) + '</div>' +
         '<div class="sv-row js-only"><button type="button" class="btn sq sv-btn" data-flsave="' + k + '">' + ic('check') + L('save') + '</button>' +
           '<span class="sv-st">' + (f.date && f.time ? '✓ ' + (f.savedAt ? L('savedAt', esc(f.savedAt)) : L('savedTxt')) : '') + '</span></div>' +
@@ -2685,6 +2739,27 @@ var View = (function () {
   function hubHTML() { return V.hubTiles({ checked: state.checked, flights: state.flights, snow: snowList, hotels: state.custom.hotels }); }
   function hubRefresh() { var h = document.getElementById('hubGrid'); if (h) h.innerHTML = hubHTML(); }
   var plans = [];
+  // hora del vuelo para cada día: llegada (ida) y salida (vuelta), en minutos de la hora local del destino.
+  // Sin hora de llegada, se estima con la salida (hora de casa) y la distancia; los viajes creados guardan ya la llegada
+  C.setAir(function (day, ms) {
+    var iso = new Date(ms).toISOString().slice(0, 10), fl = state.flights || {}, o = fl.out || {}, b = fl.back || {}, r = {};
+    function hmv(t) { var p = String(t || '').split(':'); return p.length > 1 ? +p[0] * 60 + +p[1] : null; }
+    if (o.date === iso) {
+      var mine = day.items.filter(function (it) { return it.t === 'train' && it.at && !it.jump && /^(llegada|arrival)/i.test(it.ti || ''); })[0];
+      if (o.arr) r.arr = hmv(o.arr);
+      else if (o.time && mine && mine.at === o.time) r.arr = hmv(o.time);   // viaje del asistente: esa hora ya es la llegada
+      else if (o.time) {
+        var dp = iso.split('-'), tp = o.time.split(':'), loc = Date.UTC(+dp[0], +dp[1] - 1, +dp[2], +tp[0], +tp[1]);
+        var dep = loc - C.tzOff(loc, META.homeTz || META.tz) * 6e4;
+        var home = { lat: META.homeLat != null ? META.homeLat : 40.4168, lon: META.homeLon != null ? META.homeLon : -3.7038 };
+        var dur = Math.round((C.km(home, day.ref) / 800 * 60 + 40) / 5) * 5, arrU = dep + dur * 6e4;
+        var lm = (arrU + C.tzOff(arrU, META.tz) * 6e4 - Date.UTC(+dp[0], +dp[1] - 1, +dp[2])) / 6e4;
+        if (lm > 0 && lm < 1440) { r.arr = Math.round(lm / 5) * 5; r.est = 1; }
+      }
+    }
+    if (b.date === iso && b.time) r.dep = hmv(b.time);
+    return r.arr != null || r.dep != null ? r : null;
+  });
   function computePlans() {
     var base = C.parseISO(state.start);
     plans = T.days.map(function (d, i) { return C.plan(d, C.addDays(base, i), state.skipped, state.custom); });
@@ -3342,7 +3417,8 @@ var View = (function () {
       var fk = fsv.getAttribute('data-flsave'), frow = fsv.closest('.flr'), fd0 = $('[data-fl="' + fk + '.date"]', frow), ft0 = $('[data-fl="' + fk + '.time"]', frow);
       state.flights[fk] = state.flights[fk] || {};
       state.flights[fk].date = fd0 ? fd0.value : ''; state.flights[fk].time = ft0 ? ft0.value : ''; state.flights[fk].savedAt = nowHM();
-      store.set('flights', state.flights); flUpdate(); hubRefresh(); haptic(); svMark(frow, 'ok', state.flights[fk].savedAt);
+      var fa0 = $('[data-fl="' + fk + '.arr"]', frow); if (fa0) state.flights[fk].arr = fa0.value;
+      store.set('flights', state.flights); flUpdate(); hubRefresh(); rerender(); haptic(); svMark(frow, 'ok', state.flights[fk].savedAt);
       var ok3 = state.flights[fk].date && state.flights[fk].time;
       notify({ ico: ok3 ? 'check' : 'alert', tone: ok3 ? 'o' : '', title: ok3 ? L(fk === 'out' ? 'flSavedOut' : 'flSavedBack') : L('flMissing'), ms: 2600 });
       return;
@@ -4135,7 +4211,7 @@ var View = (function () {
       var key = t.getAttribute('data-fl').split('.');
       if (key.length === 2) { state.flights[key[0]] = state.flights[key[0]] || {}; state.flights[key[0]][key[1]] = t.value; } else state.flights.hours = +t.value;
       if (key.length === 2) state.flights[key[0]].savedAt = nowHM();
-      store.set('flights', state.flights); flUpdate(); hubRefresh(); haptic();
+      store.set('flights', state.flights); flUpdate(); hubRefresh(); rerender(); haptic();
       if (key.length === 2) svMark(t.closest('.flr'), 'ok', state.flights[key[0]].savedAt);
     } else if (t.id === 'startDate') {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(t.value)) return;

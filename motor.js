@@ -606,7 +606,7 @@ window.Motor = (function () {
     var meta = {
       id: meta0.id, storage: meta0.id, title: { es: meta0.title, en: meta0.title }, dest: { es: destName, en: destName }, home: { es: 'España', en: 'Spain' }, lang: lg(),
       region: countries.join(', ') || destName, roads: '', tz: meta0.tz, tzBase: meta0.tzOff, homeTz: 'Europe/Madrid', currency: cur[0], minor: cur[1],
-      flights: { out: sp.fin && sp.fin.t ? { date: sp.start, time: sp.fin.t } : {}, back: sp.fout && sp.fout.t ? { date: addDays(sp.start, nDays - 1), time: sp.fout.t } : {}, hours: 24 },
+      flights: { out: sp.fin && sp.fin.t ? { date: sp.start, arr: sp.fin.t } : {}, back: sp.fout && sp.fout.t ? { date: addDays(sp.start, nDays - 1), time: sp.fout.t } : {}, hours: 24 },
       strings: {
         es: { coverTitle: esc(destName) + ' <em>en ' + nDays + (nDays === 1 ? ' día' : ' días') + '</em>', coverSub: '{0} – {1} · ' + esc(towns.slice(0, 4).join(', ')), coverAria: esc(destName) },
         en: { coverTitle: esc(destName) + ' <em>in ' + nDays + (nDays === 1 ? ' day' : ' days') + '</em>', coverSub: '{0} – {1}', coverAria: esc(destName) }
