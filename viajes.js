@@ -723,7 +723,11 @@
       if (p.items.some(function (i) { return !i.done && i.short === tx('Maleta', 'Packing'); }) && !out.some(function (m) { return m.k === 'mal'; })) out.push({ k: 'mal', lb: tx('Maleta', 'Packing'), f: Math.max(.2, f - .22), date: p.date });
       p.items.forEach(function (i) { if (!i.done && i.short === 'Check-in' && !out.some(function (m) { return m.k === 'ci'; })) out.push({ k: 'ci', lb: 'Check-in', f: f, date: p.date }); });
     });
-    return out.sort(function (a, b) { return a.f - b.f; });
+    out.sort(function (a, b) { return a.f - b.f; });
+    // en una línea recta: entre «Hoy» y la fecha, y si caen juntos (mismo día o casi), una sola etiqueta
+    out.forEach(function (m) { m.f = Math.max(.32, Math.min(.68, m.f)); });
+    for (var i = 1; i < out.length; i++) if (out[i].f - out[i - 1].f < .22) { out[i - 1].lb += ' · ' + out[i].lb; out[i - 1].f = (out[i - 1].f + out[i].f) / 2; out.splice(i, 1); i--; }
+    return out;
   }
   // dónde va el personaje: la mitad por los días que pasan (los últimos 60) y la mitad por la lista de antes de salir
   function walkAt(D) { var tp = Math.max(0, Math.min(1, 1 - D.dd / 60)); return Math.max(.05, Math.min(.95, .5 * tp + .5 * (D.chk.all ? D.chk.pc / 100 : tp))); }
@@ -735,9 +739,9 @@
     R.late.forEach(function (i) { var s = i.short || ''; if (i.imp && s && !seenL[s]) { seenL[s] = 1; lt.push(s); } });
     var lateTx = R.late.length ? tx('Ya toca: ', 'Due now: ') + lt.slice(0, 3).join(' · ') + (R.late.length > Math.min(3, lt.length) ? ' ' + tx('y ' + (R.late.length - Math.min(3, lt.length)) + ' más', 'and ' + (R.late.length - Math.min(3, lt.length)) + ' more') : '') : '';
     return '<div class="card hm-path rv-h" data-road style="--d:40ms"><div class="hm-h in"><b>' + tx('Camino al viaje', 'Road to the trip') + '</b><small class="hmp-more"><span data-pathtx></span>' + ic('chev') + '</small></div>' +
-      '<div class="hmp-w"><svg class="hmp-svg" viewBox="0 0 320 92"><path class="hmp-all" d="M14 74 C88 74 104 30 166 34 S268 60 304 20"/><path class="hmp-on" d="M14 74 C88 74 104 30 166 34 S268 60 304 20"/></svg>' +
+      '<div class="hmp-w"><svg class="hmp-svg" viewBox="0 0 320 16"><path class="hmp-all" d="M8 8 L312 8"/><path class="hmp-on" d="M8 8 L312 8"/></svg>' +
       '<i class="hmp-dot a" data-pt="0"></i>' + M.map(function (m, j) { return '<i class="hmp-dot b" data-pt="' + m.f.toFixed(3) + '"></i><span class="hmp-l" data-pt="' + m.f.toFixed(3) + '" data-dy="12">' + esc(m.lb) + '<em>' + esc(sd(m.date)) + '</em></span>'; }).join('') +
-      '<i class="hmp-dot c" data-pt="1"></i><span class="hmp-l hmp-hoy" data-pt="0" data-dy="12">' + tx('Hoy', 'Today') + '</span><span class="hmp-l end" data-pt="1" data-dy="-34">' + esc(sd(D.next.start)) + '</span>' +
+      '<i class="hmp-dot c" data-pt="1"></i><span class="hmp-l hmp-hoy" data-pt="0" data-dy="12">' + tx('Hoy', 'Today') + '</span><span class="hmp-l end" data-pt="1" data-dy="12">' + esc(sd(D.next.start)) + '</span>' +
       '<button type="button" class="hmp-pj" data-pjw aria-label="' + esc(Pj.phrase(k) || k) + '"></button></div>' + readyRow(D) + (lateTx ? '<p class="hmp-late">' + esc(lateTx) + '</p>' : '') + '</div>';
   }
   // «Listo para salir» dentro del camino: porcentaje, barra y tareas hechas (se actualizan al marcar, como la losa)

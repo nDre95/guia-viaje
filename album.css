@@ -1130,8 +1130,8 @@ html[data-theme="dark"] .mw-stamp .pm{color:#cfd6e6}
 .pj.act-lantern .pj-armR,.pj-still.pj-farolillos .pj-armR,.pj-still.pj-corea .pj-armR{transform:rotate(-58deg)}
 /* personajes en Home, perfil, pasaporte, quiz y sobres (nunca dentro de la guía) */
 /* camino al viaje */
-.hm-path{margin:12px 0 0;padding-bottom:12px}
-.hmp-w{position:relative;margin:0 -4px;padding:36px 0 34px}
+.hm-path{margin:10px 0 0;padding-bottom:10px}
+.hmp-w{position:relative;margin:0 -2px;padding:38px 0 26px}
 .hmp-svg{display:block;width:100%;height:auto;overflow:visible}
 .hmp-all{fill:none;stroke:var(--orange);stroke-width:2.6;stroke-dasharray:1 7;stroke-linecap:round;opacity:.55}
 .hmp-on{fill:none;stroke:var(--orange);stroke-width:3.6;stroke-linecap:round;transition:stroke-dashoffset 1.4s var(--ease)}
@@ -1140,7 +1140,9 @@ html[data-theme="dark"] .mw-stamp .pm{color:#cfd6e6}
 .hmp-dot.b.ok{background:var(--green);border-color:var(--green)}
 .hmp-dot.c{width:17px;height:17px;margin:-8.5px 0 0 -8.5px;border-width:3px}
 .hmp-l{position:absolute;z-index:1;transform:translateX(-50%);font-size:11.5px;font-weight:750;color:var(--txt3);white-space:nowrap}
-.hmp-l.hmp-hoy{transform:translateX(-25%)}
+.hmp-l.hmp-hoy{transform:translateX(-8px)}
+.hmp-l.end{transform:translateX(calc(-100% + 8px));color:var(--orange-t)}
+.hmp-l.end em,.hmp-l.hmp-hoy em{text-align:left}
 .hmp-l em{display:block;font-style:normal;font-size:10.5px;font-weight:650;opacity:.75;text-align:center}
 .hmp-late{margin:2px 0 0;font-size:12.5px;font-weight:700;color:var(--orange-t)}
 .hm-path{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .45s var(--spring)}
@@ -1148,13 +1150,13 @@ html[data-theme="dark"] .mw-stamp .pm{color:#cfd6e6}
 /* «Listo para salir» dentro del camino */
 .hm-one{grid-template-columns:1fr}
 .hmp-rd{display:flex;align-items:center;gap:12px;margin:4px 0 2px}
-.hmp-pc{font-family:var(--serif);font-size:30px;line-height:1;flex:0 0 auto}
+.hmp-pc{font-family:var(--serif);font-size:26px;line-height:1;flex:0 0 auto}
 .hmp-pc i{font-style:normal;font-size:15px;color:var(--txt3)}
 .hmp-rdt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .hmp-rdt small{font-size:12.5px;color:var(--txt3);font-weight:600}
 .hmp-rdt small b{color:var(--txt);font-weight:700}
 /* el tiempo a lo ancho, una casilla por día */
-.hm-wxw{position:relative;margin:12px 0 14px;padding-bottom:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hm-wxw{position:relative;margin:10px 0 14px;padding-bottom:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hm-wxw .hm-h{padding-right:60px;min-height:28px;align-items:center}
 .hm-wxw .hm-h b{display:flex;align-items:center;gap:6px}
 .hm-wxw .hm-h b .ic{width:18px;height:18px}
@@ -1162,13 +1164,13 @@ html[data-theme="dark"] .mw-stamp .pm{color:#cfd6e6}
 .hm-wxw .hm-wxtip:empty{display:none}
 .hm-wxw .hm-wxpj{top:2px;bottom:auto}
 .hm-wxw .hm-wxpj .pj.pj-still{transform-origin:100% 0}
-.hmw-sc{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:8px -16px 0;padding:2px 16px 8px;scroll-padding:0 16px;scrollbar-width:thin;scrollbar-color:var(--fill2) transparent;-webkit-overflow-scrolling:touch}
+.hmw-sc{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:6px -16px 0;padding:2px 16px 6px;scroll-padding:0 16px;scrollbar-width:thin;scrollbar-color:var(--fill2) transparent;-webkit-overflow-scrolling:touch}
 .hmw-sc::-webkit-scrollbar{height:4px}
 .hmw-sc::-webkit-scrollbar-thumb{background:var(--fill2);border-radius:2px}
-.hmw-d{flex:0 0 calc((100% - 24px) / 4);min-width:72px;scroll-snap-align:start;background:var(--fill2);border-radius:16px;padding:10px 6px 9px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
+.hmw-d{flex:0 0 calc((100% - 24px) / 4);min-width:72px;scroll-snap-align:start;background:var(--fill2);border-radius:16px;padding:8px 6px 7px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
 .hmw-d small{font-size:11.5px;font-weight:700;color:var(--txt2);white-space:nowrap}
-.hmw-d .hm-wxi{width:32px;height:32px;flex:0 0 32px;margin:4px 0 3px}
-.hmw-d b{font-family:var(--serif);font-size:22px;line-height:1.05;font-weight:400}
+.hmw-d .hm-wxi{width:28px;height:28px;flex:0 0 28px;margin:3px 0 2px}
+.hmw-d b{font-family:var(--serif);font-size:20px;line-height:1.05;font-weight:400}
 .hmw-d span{font-size:12px;color:var(--txt3);font-weight:600}
 .hmw-d em{font-style:normal;font-size:11px;color:var(--txt2);font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
 .hmw-d i{font-style:normal;font-size:10.5px;color:var(--txt3);white-space:nowrap}
@@ -1213,11 +1215,11 @@ html[data-theme="dark"] .mw-stamp .pm{color:#cfd6e6}
 .rdm-n.go .rdm-dot{width:20px;height:20px;left:-27px;top:16px;background:#fff;border-width:4px}
 .rdm-open{margin:4px 0 10px;background:rgba(0,0,0,.22)!important;color:#fff!important}
 .hmp-l.ok{color:var(--green)}
-.hmp-l.end{transform:translateX(-80%);color:var(--orange-t)}
+
 .hmp-pj{position:absolute;left:0;top:0;z-index:2;width:0;height:0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hmp-pj:not(.on){visibility:hidden}
-.hmp-pj .pj.pj-still{position:absolute;left:0;bottom:0;margin:0;transform:translateX(-50%) scale(.4);transform-origin:50% 100%}
-.hmp-pj .pj-veh.pj-still{transform:translateX(-50%) scale(.5)}
+.hmp-pj .pj.pj-still{position:absolute;left:0;bottom:0;margin:0;transform:translateX(-50%) scale(.34);transform-origin:50% 100%}
+.hmp-pj .pj-veh.pj-still{transform:translateX(-50%) scale(.42)}
 .hmp-pj .pj-say,.hm-wxpj .pj-say{font-size:30px;padding:12px 22px;border-radius:26px}
 /* el tiempo, vestido */
 .hm-wxpj{position:absolute;right:8px;bottom:6px;pointer-events:none}
