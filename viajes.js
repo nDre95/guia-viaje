@@ -438,7 +438,7 @@
       '<div class="hmw-pages">' + CS.map(function (c, ci) {
         return '<div class="hmw-pg" data-wxpg="' + ci + '" data-n="' + esc(wxTitle(c.n)) + '"><div class="hmw-row" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">' + L.map(function (x) {
           var wd = new Date(x.date + 'T12:00:00Z').toLocaleDateString(isEn() ? 'en-GB' : 'es', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
-          return '<div class="hmw-d' + (c.here[x.i] ? ' here' : ' away') + '" data-wxc="' + ci + '-' + x.i + '"><small>' + esc(wd) + ' ' + esc(sd(x.date)) + '</small><svg class="ic hm-wxi" data-wxdi><use href="#i-cloudsun"></use></svg><b data-wxdh>' + (c.hi != null ? c.hi + '°' : '–') + '</b><span data-wxdl>' + (c.lo != null ? c.lo + '°' : '') + '</span><i data-wxdp>' + (c.hi != null ? tx('típico', 'typical') : '') + '</i></div>';
+          return '<div class="hmw-d' + (c.here[x.i] ? ' here' : '') + '" data-wxc="' + ci + '-' + x.i + '"><small>' + esc(wd) + ' ' + esc(sd(x.date)) + '</small><svg class="ic hm-wxi" data-wxdi><use href="#i-cloudsun"></use></svg><b data-wxdh>' + (c.hi != null ? c.hi + '°' : '–') + '</b><span data-wxdl>' + (c.lo != null ? c.lo + '°' : '') + '</span><i data-wxdp>' + (c.hi != null ? tx('típico', 'typical') : '') + '</i></div>';
         }).join('') + '</div></div>';
       }).join('') + '</div>' +
       (CS.length > 1 ? '<div class="hmw-dots">' + CS.map(function (c, ci) { return '<i class="' + (ci ? '' : 'on') + '"></i>'; }).join('') + '</div>' : '') +
@@ -449,7 +449,7 @@
     var L = wxDaysOf(t), CS = wxCities(L), d = daysTo(t.start);
     // al deslizar cambia el nombre de la ciudad y el punto
     box.addEventListener('scroll', function () {
-      var i = Math.round(box.scrollLeft / Math.max(1, box.clientWidth)), pg = $$('.hmw-pg', box)[i]; if (!pg) return;
+      var i = Math.round(box.scrollLeft / Math.max(1, box.clientWidth + 16)), pg = $$('.hmw-pg', box)[i]; if (!pg) return;
       var tt = $('[data-wxcity]'); if (tt && tt.textContent !== pg.getAttribute('data-n')) tt.textContent = pg.getAttribute('data-n');
       $$('.hmw-dots i').forEach(function (x, k) { x.classList.toggle('on', k === i); });
     }, { passive: true });
